@@ -80,18 +80,34 @@ PROGRAM="/usr/local/bin/is-rootdisk-device.sh %E{DEVNAME}", RESULT=="?*", ENV{ro
 # Check the I/O scheduler settings are correct.
 # === === === ===
 
+# The controller root disk hosts latency-sensitive platform services
+# (e.g. the Kubernetes etcd server). It must be evaluated before the
+# generic HW-RAID rule below: when the root disk is presented through a
+# RAID HBA in JBOD/passthrough or single-drive RAID0 mode, there is no
+# controller-side scheduling to fall back on, so "none" would leave the
+# shared disk without any fairness and let bulk I/O starve etcd. Prefer
+# bfq here so control-plane I/O keeps its latency guarantee.
+ENV{nodetype}=="controller", \
+    ENV{rootdisk}=="1", \
+    ATTR{queue/scheduler}=="*\[bfq\]*", \
+    ATTR{queue/iosched/strict_guarantees}=="0", \
+    ATTR{queue/iosched/slice_idle}=="0", \
+    ATTR{queue/iosched/low_latency}=="0", \
+    GOTO="iosched_end"
+
+# The HW-RAID "already correct at none" checks must not match the
+# controller root disk: otherwise a root disk currently left at "none"
+# (e.g. after being presented through a RAID HBA) would be declared
+# correct and never reach the bfq set rule below. Excluding rootdisk
+# here forces re-evaluation so the bfq rule can take effect.
 ATTRS{raid_level}=="*RAID*", \
+    ENV{rootdisk}!="1", \
     ATTR{queue/scheduler}=="*\[none\]*", \
     GOTO="iosched_end"
 
 ATTRS{label}=="*RAID*", \
+    ENV{rootdisk}!="1", \
     ATTR{queue/scheduler}=="*\[none\]*", \
-    GOTO="iosched_end"
-
-ENV{nodetype}=="controller", \
-    ENV{rootdisk}=="1", \
-    ATTR{queue/scheduler}=="*\[bfq\]*", \
-    ATTR{queue/iosched/strict_guarantees}=="1", \
     GOTO="iosched_end"
 
 ATTR{queue/scheduler}=="*\[mq-deadline\]*", \
@@ -104,6 +120,20 @@ ATTR{queue/scheduler}=="*\[mq-deadline\]*", \
 # I/O scheduler settings are not as expected, need to be defined.
 # === === === ===
 
+# Set bfq on the controller root disk before the generic HW-RAID rules
+# below. A root disk exposed through a RAID HBA in JBOD/passthrough or
+# single-drive RAID0 mode still matches *RAID*, but it has no
+# controller-side scheduling, so "none" (which also inflates nr_requests
+# to the HBA can_queue depth) removes all fairness and lets bulk I/O
+# starve latency-sensitive platform services such as etcd. Keep bfq here.
+ENV{nodetype}=="controller", \
+    ENV{rootdisk}=="1", \
+    ATTR{queue/scheduler}="bfq", \
+    ATTR{queue/iosched/strict_guarantees}="0", \
+    ATTR{queue/iosched/slice_idle}="0", \
+    ATTR{queue/iosched/low_latency}="0", \
+    GOTO="iosched_end"
+
 # Set none io scheduler for variants of HW-RAID.
 # HP ProLiant DL360p Gen8; HP ProLiant DL380p Gen8
 ATTRS{raid_level}=="*RAID*", \
@@ -113,12 +143,6 @@ ATTRS{raid_level}=="*RAID*", \
 # Dell Inc. PowerEdge R720
 ATTRS{label}=="*RAID*", \
     ATTR{queue/scheduler}="none", \
-    GOTO="iosched_end"
-
-ENV{nodetype}=="controller", \
-    ENV{rootdisk}=="1", \
-    ATTR{queue/scheduler}="bfq", \
-    ATTR{queue/iosched/strict_guarantees}="1", \
     GOTO="iosched_end"
 
 ATTR{queue/scheduler}="mq-deadline", \
