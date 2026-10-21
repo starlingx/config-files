@@ -17,7 +17,7 @@
 # Location of executables:
 
 # Source function library.
-. /etc/init.d/functions
+. /lib/lsb/init-functions
 
 test -x "$NFS_STATD" || NFS_STATD=/usr/sbin/rpc.statd
 test -x "$NFS_IDMAPD" || NFS_IDMAPD=/usr/sbin/rpc.idmapd
