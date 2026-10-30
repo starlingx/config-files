@@ -47,11 +47,13 @@ case "$1" in
     # Bump up the open file limit for created daemons
     ulimit -n $MAX_FD_COUNT
     if [ -f /etc/ldap/schema/cn=config.ldif ]; then
-        start-stop-daemon --start --oknodo --quiet --exec $slapd \
+        start-stop-daemon --start --oknodo --quiet \
+            --pidfile $piddir/slapd.pid --exec $slapd \
             -- -h "ldap:/// ldaps:///" -F /etc/ldap/schema/
         RETVAL=$?
     else
-        start-stop-daemon --start --oknodo --quiet --exec $slapd
+        start-stop-daemon --start --oknodo --quiet \
+            --pidfile $piddir/slapd.pid --exec $slapd
         RETVAL=$?
     fi
     if [ $RETVAL -ne 0 ]; then
