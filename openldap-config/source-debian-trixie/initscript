@@ -4,7 +4,7 @@
 # Copy it to /etc/init.d/openldap and type
 # > update-rc.d openldap defaults 60
 #
-. /etc/init.d/functions
+. /lib/lsb/init-functions
 
 # The maximum number of open file descriptors allowed.
 MAX_FD_COUNT=10256

@@ -15,7 +15,7 @@
 # Startup script for nfs-utils
 #
 # Source function library.
-. /etc/init.d/functions
+. /lib/lsb/init-functions
 
 #
 # The environment variable NFS_SERVERS may be set in /etc/default/nfsd
