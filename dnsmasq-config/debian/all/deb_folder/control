@@ -10,4 +10,5 @@ Package: dnsmasq-config
 Architecture: all
 Depends: ${misc:Depends}, dnsmasq
 Description: packages StarlingX configuration files of dnsmasq to system folder
- Installs dnsmasq init options to init.d directory.
+ Installs the StarlingX dnsmasq init script and the dnsmasq.service unit that
+ runs it.

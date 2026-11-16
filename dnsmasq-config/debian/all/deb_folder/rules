@@ -1,5 +1,12 @@
 #!/usr/bin/make -f
 #export DH_VERBOSE = 1
 
+ROOT := $(CURDIR)/debian/tmp
+
 %:
 	dh $@
+
+override_dh_install:
+	install -p -D -m 755 init ${ROOT}/usr/share/starlingx/dnsmasq/init
+	install -p -D -m 644 dnsmasq.service ${ROOT}/etc/systemd/system/dnsmasq.service
+	dh_install

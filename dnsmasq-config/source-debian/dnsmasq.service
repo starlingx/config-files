@@ -1,0 +1,19 @@
+[Unit]
+Description=DNS forwarder and DHCP server (StarlingX)
+After=syslog.target network.target
+
+[Service]
+# Wraps the StarlingX dnsmasq init script, so start and stop behave exactly
+# as before (dnsmasq reads /etc/dnsmasq.conf, DNS readiness wait on
+# controller.internal, nscd hosts cache refresh).
+# The script starts dnsmasq, which daemonizes and writes the pidfile, so the
+# unit is forking: systemd tracks the daemon by its PID, and a dnsmasq that
+# dies turns the unit inactive, which "systemctl status" reports.
+# /run/dnsmasq.pid is the same file the init script writes (/var/run/dnsmasq.pid).
+Type=forking
+PIDFile=/run/dnsmasq.pid
+ExecStart=/usr/share/starlingx/dnsmasq/init start
+ExecStop=/usr/share/starlingx/dnsmasq/init stop
+# Whatever starts this unit owns restart and failover; systemd must not
+# restart it on its own
+Restart=no
